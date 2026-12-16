@@ -1,4 +1,4 @@
-# retrieval-tax-benchmark
+# Measuring retrieval overhead
 
 A reproducible, dependency-free benchmark of the **retrieval tax**: the tokens an
 agent burns preparing content before it can reason. It answers one question three
@@ -39,14 +39,14 @@ compounding are the point, and are asserted by the test suite.)
 
 | Path | Responsibility |
 |---|---|
-| `retrieval_tax/tokens.py` | Token counting (`tiktoken` if available, chars/4 fallback). |
-| `retrieval_tax/ledger.py` | `TokenLedger`/`Call`: bills the **entire prompt on every call**, the rule that makes multi-hop loops compound. |
-| `retrieval_tax/corpus.py` | The miniature "web": raw HTML pages (nav/ads/footer boilerplate included), synthetic people + news records, and the four retrieval surfaces — `serp_search`, `fetch`, `neural_search`, `owned_index_search` (+ windowed people/news scopes). |
-| `retrieval_tax/agent.py` | Deterministic mock agent (fixed-size plan/answer text) and the naive `strip_html` scraper that keeps boilerplate, as scrapers do. |
-| `retrieval_tax/strategies.py` | The three strategies: `MemoryOnly`, `OwnedIndex`, `SearchLoop(hops=N)`. Each returns a `RunResult` with its ledger. |
-| `examples/benchmark_y2k.py` | The headline token experiment (add `--detail` for per-call ledgers). |
-| `examples/person_lookup.py` | One lookup, three shapes: links vs highlight fragments vs a complete structured record. |
-| `examples/cross_record_join.py` | Answers that exist in **no single result**: joins full role histories with date-windowed news to rank warm accounts. |
+| [`retrieval_tax/tokens.py`](retrieval_tax/tokens.py) | Token counting (`tiktoken` if available, chars/4 fallback). |
+| [`retrieval_tax/ledger.py`](retrieval_tax/ledger.py) | `TokenLedger`/`Call`: bills the **entire prompt on every call**, the rule that makes multi-hop loops compound. |
+| [`retrieval_tax/corpus.py`](retrieval_tax/corpus.py) | The miniature "web": raw HTML pages (nav/ads/footer boilerplate included), synthetic people + news records, and the four retrieval surfaces — `serp_search`, `fetch`, `neural_search`, `owned_index_search` (+ windowed people/news scopes). |
+| [`retrieval_tax/agent.py`](retrieval_tax/agent.py) | Deterministic mock agent (fixed-size plan/answer text) and the naive `strip_html` scraper that keeps boilerplate, as scrapers do. |
+| [`retrieval_tax/strategies.py`](retrieval_tax/strategies.py) | The three strategies: `MemoryOnly`, `OwnedIndex`, `SearchLoop(hops=N)`. Each returns a `RunResult` with its ledger. |
+| [`examples/benchmark_y2k.py`](examples/benchmark_y2k.py) | The headline token experiment (add `--detail` for per-call ledgers). |
+| [`examples/person_lookup.py`](examples/person_lookup.py) | One lookup, three shapes: links vs highlight fragments vs a complete structured record. |
+| [`examples/cross_record_join.py`](examples/cross_record_join.py) | Answers that exist in **no single result**: joins full role histories with date-windowed news to rank warm accounts. |
 | `tests/` | Asserts the cost ordering, the superlinear compounding, and the shape of every retrieval surface. |
 
 How the pieces fit: strategies call the corpus's retrieval surfaces, feed whatever
@@ -55,17 +55,7 @@ The examples are thin scripts over those three layers.
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    Q[Question] --> S{Strategy}
-    S -->|memory-only| A[MockAgent]
-    S -->|search loop| SERP[serp_search<br/>links + snippets]
-    SERP --> F[fetch url<br/>raw HTML] --> SC[strip_html<br/>boilerplate survives] --> A
-    A -->|context too thin| SERP
-    S -->|owned index| OI[owned_index_search<br/>pre-crawled, cleaned] --> A
-    A --> L[(TokenLedger<br/>bills full prompt<br/>every call)]
-    L --> R[Comparison table]
-```
+![Measuring retrieval overhead workflow from Question to Comparison table](docs/architecture.svg)
 
 ## Run it
 
